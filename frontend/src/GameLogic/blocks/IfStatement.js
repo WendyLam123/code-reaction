@@ -102,18 +102,18 @@ function isValidNumber(value) {
   );
 }
 
-function spriteExists(program, target) {
+function spriteExists(validator, target) {
   //Need to know the name of the target and if it's user create sprite or game object
   if (!target?.name || !target?.source) {
     return false;
   }
 
   if (target.source === "userBlock") {
-    return program.checkContext("create_sprite", target.name);
+    return validator.checkContext("create_sprite", target.name);
   }
 
   if (target.source === "gameBlock") {
-    return Boolean(program.getSprite(target.name, target.source));
+    return Boolean(validator.getSprite(target.name, target.source));
   }
 
   return false;
@@ -224,13 +224,13 @@ export default class IfStatement extends Block {
     this.actions = this.values.actions;
   }
 
-  validate(program) {
+  validate(validator) {
     // Validate conditions.
     for (const condition of this.condition) {
       switch (condition.type) {
         case "detectDistance":
-          if (!spriteExists(program, condition.target)) {
-            program.addError(
+          if (!spriteExists(validator, condition.target)) {
+            validator.addError(
               this.id,
               `Target sprite "${condition.target?.name}" does not exist.`,
             );
@@ -238,7 +238,7 @@ export default class IfStatement extends Block {
           }
 
           if (!ALLOWED_PROPERTIES.includes(condition.property)) {
-            program.addError(
+            validator.addError(
               this.id,
               `Invalid property "${condition.property}".`,
             );
@@ -246,7 +246,7 @@ export default class IfStatement extends Block {
           }
 
           if (!ALLOWED_OPERATORS.includes(condition.operator)) {
-            program.addError(
+            validator.addError(
               this.id,
               `Invalid operator "${condition.operator}".`,
             );
@@ -254,23 +254,23 @@ export default class IfStatement extends Block {
           }
 
           if (!isValidNumber(condition.value)) {
-            program.addError(this.id, "Condition value must be a number.");
+            validator.addError(this.id, "Condition value must be a number.");
             return false;
           }
 
           break;
 
         case "detectCollision":
-          if (!spriteExists(program, condition.from)) {
-            program.addError(
+          if (!spriteExists(validator, condition.from)) {
+            validator.addError(
               this.id,
               `Source sprite "${condition.from?.name}" does not exist.`,
             );
             return false;
           }
 
-          if (!spriteExists(program, condition.to)) {
-            program.addError(
+          if (!spriteExists(validator, condition.to)) {
+            validator.addError(
               this.id,
               `Target sprite "${condition.to?.name}" does not exist.`,
             );
@@ -280,7 +280,7 @@ export default class IfStatement extends Block {
           break;
 
         default:
-          program.addError(
+          validator.addError(
             this.id,
             `Unsupported condition type "${condition.type}".`,
           );
@@ -292,8 +292,8 @@ export default class IfStatement extends Block {
     for (const action of this.actions) {
       const target = action.values.target;
 
-      if (!spriteExists(program, target)) {
-        program.addError(
+      if (!spriteExists(validator, target)) {
+        validator.addError(
           this.id,
           `Action target sprite "${target?.name}" does not exist.`,
         );
@@ -305,7 +305,7 @@ export default class IfStatement extends Block {
           const vel = action.values.vel;
 
           if (!vel || !isValidNumber(vel.x) || !isValidNumber(vel.y)) {
-            program.addError(this.id, "Velocity values must be numbers.");
+            validator.addError(this.id, "Velocity values must be numbers.");
             return false;
           }
 
@@ -314,14 +314,14 @@ export default class IfStatement extends Block {
 
         case "set_rotation":
           if (!isValidNumber(action.values.rotation)) {
-            program.addError(this.id, "Rotation value must be a number.");
+            validator.addError(this.id, "Rotation value must be a number.");
             return false;
           }
 
           break;
 
         default:
-          program.addError(
+          validator.addError(
             this.id,
             `Unsupported action type "${action.type}".`,
           );

@@ -6,16 +6,22 @@ export default class DeclearVariable extends Block{
         this.name = this.values.name;
     }
 
-    validate(program){
+    validate(validator){
         //check if this variable is declared already, if so: add error;
-        if (program.checkContext('declare_variable', this.name)){
-            program.addError(this.id, `Variable "${this.name}" has already been declared. Don't declare it again!`);  
+        if (validator.checkContext('declare_variable', this.name)){
+            validator.addError(this.id, `Variable "${this.name}" has already been declared. Don't declare it again!`);  
             return false;      
         }
         
-        program.addContext('declare_variable', this.name);
+        validator.addContext('declare_variable', this.name);
 
         return true;
+    }
+
+    execute(program) {
+        if (!program.variables.has(this.name)) {
+            program.variables.set(this.name, null);
+        }
     }
 
 }

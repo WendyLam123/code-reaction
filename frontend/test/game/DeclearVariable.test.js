@@ -1,7 +1,7 @@
 import DeclearVariable from "../../src/GameLogic/blocks/DeclearVariable.js";
 import {test, describe, expect, vi, beforeEach} from 'vitest';
-import Program from "../../src/GameLogic/Progam.js";
-import createMockP from "./mockP.js";
+import Validator from "../../src/GameLogic/blocks/Validator.js";
+import SpriteRegistry from "../../src/GameLogic/blocks/SpriteRegistry.js";
 
 const PROGRAM_BLOCKS = [
     {
@@ -25,21 +25,21 @@ const BLOCK = {
     },
 };
 
-let p, program, block;
+let validator, block, spriteRegistry;
 
 beforeEach(()=>{
-    p = createMockP();
-    program = new Program(p,PROGRAM_BLOCKS);
+    spriteRegistry = new SpriteRegistry();
+    validator = new Validator(spriteRegistry);
     block = new DeclearVariable(BLOCK);
 })
 
-test('declare a block variable', ()=>{
-    expect(block.validate(program)).toBe(true);
-    expect(program.validationContext.declaredVariables.has('block')).toBe(true);
-})
+test("declare a block variable", () => {
+  expect(block.validate(validator)).toBe(true);
+  expect(validator.validationContext.declaredVariables.has("block")).toBe(true);
+});
 
 test('variable declared twice', ()=>{
-    program.addContext('declare_variable', BLOCK.values.name);
+    validator.addContext('declare_variable', BLOCK.values.name);
 
     const anotherDeclare = new DeclearVariable({
         id: 2,
@@ -51,6 +51,6 @@ test('variable declared twice', ()=>{
         },
     });
 
-    expect(anotherDeclare.validate(program)).toBe(false);
-    expect(program.errors.has(anotherDeclare.id)).toBe(true);
+    expect(anotherDeclare.validate(validator)).toBe(false);
+    expect(validator.errors.has(anotherDeclare.id)).toBe(true);
 })

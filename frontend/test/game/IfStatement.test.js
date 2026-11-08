@@ -1,8 +1,8 @@
 import IfStatement from "../../src/GameLogic/blocks/IfStatement";
-import {test, describe, expect, vi, beforeEach} from 'vitest';
+import {test, describe, expect, beforeEach} from 'vitest';
 import CreateSprite from '../../src/GameLogic/blocks/CreateSprite.js';
-import createMockP from "./mockP.js";
 import Program from '../../src/GameLogic/Progam.js';
+import Matter from "matter-js";
 
 const CODE_BLOCKS = [{
   id: 4,
@@ -179,12 +179,11 @@ const ACTION_SPRITE2 = {
     },
 };
 
-let p, program, ifBlock1, ifBlock2;
+let program, ifBlock1, ifBlock2;
 let crate, block, alien;
 
 beforeEach(()=>{
-    p = createMockP();
-    program = new Program(p,CODE_BLOCKS);
+    program = new Program(CODE_BLOCKS, Matter.Engine.create());
     ifBlock1 = new IfStatement(IF_BLOCK1);
     ifBlock2 = new IfStatement(IF_BLOCK2);
 
@@ -196,7 +195,6 @@ beforeEach(()=>{
 
     program.registerGameObject('crate', crate);
     program.registerGameObject('alien', alien);   
-    console.log(program.gameObjects) 
 
 })
 
@@ -209,41 +207,43 @@ describe('setup', ()=>{
 
 describe('validation', ()=>{
     test('valid', ()=>{
-        program.addContext('create_sprite', 'block');
-        expect(ifBlock1.validate(program)).toBe(true);
+        program.validator.addContext('create_sprite', 'block');
+        expect(ifBlock1.validate(program.validator)).toBe(true);
     })
 
     //test if required sprite exist
     test('no condition target', ()=>{
-        program.gameObjects.delete('crate');
-        program.addContext('create_sprite', 'block');
-        expect(ifBlock1.validate(program)).toBe(false);
+        program.spriteRegistry.gameObjects.delete('crate');
+        program.validator.addContext('create_sprite', 'block');
+
+        expect(ifBlock1.validate(program.validator)).toBe(false);
     })
 
     test('no one action target', ()=>{
         program.addContext('create_sprite', 'block');
-        program.gameObjects.delete('alien');
-        expect(ifBlock1.validate(program)).toBe(false);
+        program.spriteRegistry.gameObjects.delete('alien');
+        expect(ifBlock1.validate(program.validator)).toBe(false);
     })
 
     test('no all action targets', ()=>{
-        program.gameObjects.delete('alien');
-        expect(ifBlock1.validate(program)).toBe(false);
+        program.spriteRegistry.gameObjects.delete('alien');
+        expect(ifBlock1.validate(program.validator)).toBe(false);
     })
 
     test('no condition target and one action target', ()=>{
-        program.gameObjects.delete('crate');
-        program.gameObjects.delete('alien');
-        program.addContext('create_sprite', 'block');
-        expect(ifBlock1.validate(program)).toBe(false);
+        program.spriteRegistry.gameObjects.delete('crate');
+        program.spriteRegistry.gameObjects.delete('alien');
+        program.validator.addContext('create_sprite', 'block');
+
+        expect(ifBlock1.validate(program.validator)).toBe(false);
     })
 
     //check if type is collision, sprites exist
     test('both to and for exist', ()=>{
-        program.gameObjects.delete('crate');
-        program.gameObjects.delete('alien');
-        program.addContext('create_sprite', 'block');
-        expect(ifBlock1.validate(program)).toBe(false);
+        program.spriteRegistry.gameObjects.delete('crate');
+        program.spriteRegistry.gameObjects.delete('alien');
+        program.validator.addContext('create_sprite', 'block');
+        expect(ifBlock1.validate(program.validator)).toBe(false);
     })
 
     //test if condition is valid
@@ -262,7 +262,7 @@ describe('validation', ()=>{
                 ]
             }
         };
-        expect(new IfStatement(testBlock).validate(program)).toBe(false);
+        expect(new IfStatement(testBlock).validate(program.validator)).toBe(false);
     })
 
     test('unknown operator', ()=>{
@@ -280,8 +280,8 @@ describe('validation', ()=>{
                 ]
             }
         };
-        expect(new IfStatement(testBlock).validate(program)).toBe(false);
-        expect(program.errors.has(testBlock.id)).toBe(true);
+        expect(new IfStatement(testBlock).validate(program.validator)).toBe(false);
+        expect(program.getErrors().has(testBlock.id)).toBe(true);
     })
 
     describe("distance: condition value validation", () => {
@@ -305,7 +305,7 @@ describe('validation', ()=>{
             },
             };
 
-            expect(new IfStatement(testBlock).validate(program)).toBe(expected);
+            expect(new IfStatement(testBlock).validate(program.validator)).toBe(expected);
         });
     });
 
@@ -325,8 +325,8 @@ describe('validation', ()=>{
             }
         };
         
-        expect(new IfStatement(testBlock).validate(program)).toBe(false);
-        expect(program.errors.has(testBlock.id)).toBe(true);
+        expect(new IfStatement(testBlock).validate(program.validator)).toBe(false);
+        expect(program.getErrors().has(testBlock.id)).toBe(true);
 
     })
 
@@ -338,15 +338,15 @@ describe("execution", () => {
     test("does not execute actions when condition is false", () => {
         block.execute(program);
         const blockSprite = program.getSprite("block", 'userBlock');
-        blockSprite.vel.x = 10;
-        blockSprite.vel.y = 5;
+        Matter.Body.setVelocity(blockSprite, {x: 10, y: 5});
 
         const result = ifBlock2.execute(program);
         const blockAfterIf = program.getSprite("block", 'userBlock');
+        const velocity = Matter.Body.getVelocity(blockAfterIf);
 
         expect(result).toBe(true);
-        expect(blockAfterIf.vel.x).toBe(10);
-        expect(blockAfterIf.vel.y).toBe(5);
+        expect(velocity.x).toBe(10);
+        expect(velocity.y).toBe(5);
     });
 
     test("execute actions when condition is true", () => {
@@ -361,10 +361,10 @@ describe("execution", () => {
         const blockSprite = program.getSprite("block", 'userBlock');
         const alienSprite = program.getSprite("alien", 'gameBlock');
 
-        expect(blockSprite.vel.x).toBe(0);
-        expect(blockSprite.vel.y).toBe(1.5);
+        expect(Matter.Body.getVelocity(blockSprite).x).toBe(0);
+        expect(Matter.Body.getVelocity(blockSprite).y).toBe(1.5);
 
-        expect(alienSprite.vel.x).toBe(0.5);
-        expect(alienSprite.vel.y).toBe(10);
+        expect(Matter.Body.getVelocity(alienSprite).x).toBe(0.5);
+        expect(Matter.Body.getVelocity(alienSprite).y).toBe(10);
     });
 });

@@ -1,7 +1,7 @@
 import {test, describe, expect, vi, beforeEach} from 'vitest';
 import CreateSprite from '../../src/GameLogic/blocks/CreateSprite.js';
-import createMockP from "./mockP.js";
 import Program from '../../src/GameLogic/Progam.js';
+import Matter from 'matter-js';
 
 const BLOCK = {
     id: 2,
@@ -31,35 +31,36 @@ const PROGRAM_BLOCK = [{
     },
 }]
 
-let p, program, sprite;
+let program, sprite;
 
 beforeEach(()=>{
-    p = createMockP();
-    program = new Program(p,PROGRAM_BLOCK);
+    program = new Program(PROGRAM_BLOCK, Matter.Engine.create());
     sprite = new CreateSprite(BLOCK);
 })
 
 
 test('Create a Sprite instance successfully', () =>{
-    program.validationContext.declaredVariables.add(BLOCK.values.name);
+    program.addContext("declare_variable", BLOCK.values.name);
 
-    expect(sprite.validate(program)).toBe(true);
+    expect(sprite.validate(program.validator)).toBe(true);
     sprite.execute(program);
-    expect(program.p.Sprite).toHaveBeenCalledTimes(1);
-    expect(program.createdSprites.has(BLOCK.values.name)).toBe(true);
-    expect(program.errors.size).toBe(0);
+    expect(Matter.Composite.allBodies(program.engine.world)).toHaveLength(1);
+    expect(program.spriteRegistry.getSprite(BLOCK.values.name, "userBlock")).toBeDefined();
+    expect(program.getErrors().size).toBe(0);
 
 })
 
 test('Sprite not declared before create', () =>{
-    expect(sprite.validate(program)).toBe(false);
-    expect(program.errors.has(BLOCK.id)).toBe(true);
-    expect(program.p.Sprite).not.toHaveBeenCalled();
+    expect(sprite.validate(program.validator)).toBe(false);
+    expect(program.getErrors().has(BLOCK.id)).toBe(true);
+    expect(Matter.Composite.allBodies(program.engine.world)).toHaveLength(0);
 })
 
 test('Sprite created before', () =>{
-    program.createdSprites.set(BLOCK.values.name, true);
-    expect(sprite.validate(program)).toBe(false);
-    expect(program.p.Sprite).not.toHaveBeenCalled();
-    expect(program.errors.has(BLOCK.id)).toBe(true);
+    program.addContext("declare_variable", BLOCK.values.name);
+    program.addContext("create_sprite", BLOCK.values.name);
+
+    expect(sprite.validate(program.validator)).toBe(false);
+    expect(program.spriteRegistry.getSprite(BLOCK.values.name, "userBlock")).toBeUndefined();
+    expect(program.getErrors().has(BLOCK.id)).toBe(true);
 })

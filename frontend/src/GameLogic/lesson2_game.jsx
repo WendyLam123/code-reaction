@@ -169,7 +169,7 @@ export default function AlienRescue({ CODE_BLOCKS, setErrors, setWin, reset }) {
         });
 
         //Create and Reset the program
-        program = new Program(p, blocksWithSquarePlayer, engine);
+        program = new Program(blocksWithSquarePlayer, engine);
         program.reset();
 
         // Static collision geometry corresponding to the old invisible sprites.
@@ -211,12 +211,15 @@ export default function AlienRescue({ CODE_BLOCKS, setErrors, setWin, reset }) {
         //Add game object that included in user blocks to the program for validation
         program.registerGameObject("crateCollider", crateCollider);
         program.registerGameObject("doorwayCollider", doorwayCollider);
+
         const isValid = program.compileBlocks();
+
         if (isValid) {
+          setErrors?.(new Map());
           program.setup();
         } else {
           //Add error message to pass to frontend and display error messages
-          setErrors?.(new Map(program.errors));
+          setErrors?.(new Map(program.getErrors()));
         }
       };
 
@@ -260,7 +263,7 @@ export default function AlienRescue({ CODE_BLOCKS, setErrors, setWin, reset }) {
         );
 
         // Render every sprite created by the user's create_sprite blocks.
-        for (const sprite of program.createdSprites.values()) {
+        for (const sprite of program.spriteRegistry.getCreatedSprites()) {
           if (!sprite.renderInfo) {
             const width = sprite.bounds.max.x - sprite.bounds.min.x;
             const height = sprite.bounds.max.y - sprite.bounds.min.y;
@@ -293,7 +296,7 @@ export default function AlienRescue({ CODE_BLOCKS, setErrors, setWin, reset }) {
           drawSprite(p, sprite);
         }
 
-        const block = program.createdSprites.get("block");
+        const block = program.getSprite("block", "userBlock");
         if (block) {
 
           // Stair and arrow contacts apply the same slide velocity.

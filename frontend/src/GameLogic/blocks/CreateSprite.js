@@ -67,8 +67,7 @@ export default class CreateSprite extends Block {
 
     body.name = this.name;
     Matter.Composite.add(program.engine.world, body);
-    program.createdSprites.set(this.name, body);
-
+    program.spriteRegistry.addCreatedSprite(this.name, body);
     return body;
   }
 }

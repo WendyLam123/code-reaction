@@ -37,7 +37,7 @@ export default class SetVelocity extends Block {
 
   //Execute the program and update velocity
   execute(program) {
-    const body = program.createdSprites.get(this.name);
+    const body = program.getSprite(this.name, 'userBlock');
 
     if (!body) return;
 

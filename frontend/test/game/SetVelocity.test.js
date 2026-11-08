@@ -1,8 +1,8 @@
 import {test, describe, expect, vi, beforeEach} from 'vitest';
 import SetVelocity from '../../src/GameLogic/blocks/SetVelocity.js';
 import CreateSprite from '../../src/GameLogic/blocks/CreateSprite.js';
-import createMockP from "./mockP.js";
 import Program from '../../src/GameLogic/Progam.js';
+import Matter from 'matter-js';
 
 const BLOCK = {
     id: 1,
@@ -29,11 +29,10 @@ const PROGRAM_BLOCK = [{
 }
 ]
 
-let p, program, setVelocity;
+let program, setVelocity;
 
 beforeEach(()=>{
-    p = createMockP();
-    program = new Program(p,PROGRAM_BLOCK);
+    program = new Program(PROGRAM_BLOCK, Matter.Engine.create());
     setVelocity = new SetVelocity(BLOCK);
 })
 
@@ -57,7 +56,7 @@ test("validate string number input", ()=>{
     expect(setVelocity.val_x).toBe(10);
     expect(setVelocity.val_y).toBe(5);
 
-    expect(setVelocity.validate(program)).toBe(true);
+    expect(setVelocity.validate(program.validator)).toBe(true);
 })
 
 test("validate invalid input", ()=>{
@@ -77,24 +76,23 @@ test("validate invalid input", ()=>{
     
     program.addContext('create_sprite', 'block');
 
-    expect(setVelocity.validate(program)).toBe(false);
-    expect(program.errors.has(setVelocity.id)).toBe(true);
+    expect(setVelocity.validate(program.validator)).toBe(false);
+    expect(program.getErrors().has(setVelocity.id)).toBe(true);
 })
 
 test("set velocity before sprite is created", ()=>{
-    expect(setVelocity.validate(program)).toBe(false);
-    expect(program.errors.has(setVelocity.id)).toBe(true);
+    expect(setVelocity.validate(program.validator)).toBe(false);
+    expect(program.getErrors().has(setVelocity.id)).toBe(true);
 })
 
 test("set created sprite the inputed x and y values", ()=>{
-    const sprite = new program.p.Sprite(100, 100, 100, 100);
-    program.createdSprites.set('block', sprite);
+    const sprite = Matter.Bodies.rectangle(100, 100, 100, 100);
+    program.spriteRegistry.addCreatedSprite("block", sprite);
     setVelocity.execute(program);
 
-    const actual_x = program.createdSprites.get('block').vel.x;
-    const actual_y = program.createdSprites.get('block').vel.y;
+    const velocity =  Matter.Body.getVelocity(program.getSprite('block', 'userBlock'));
 
-    expect(actual_x).toBe(5);
-    expect(actual_y).toBe(10)
+    expect(velocity.x).toBe(5);
+    expect(velocity.y).toBe(10)
 
 })

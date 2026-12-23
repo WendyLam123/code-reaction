@@ -1,11 +1,5 @@
 import mysql from "mysql2/promise";
 import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const currentDir = path.dirname(fileURLToPath(import.meta.url));
-const caPath = path.join(currentDir, "certs", "ca.pem");
-const ca = fs.readFileSync(caPath, "utf8");
 
 let db;
 
@@ -18,8 +12,7 @@ const connectToDatabase = () => {
       password: process.env.DB_PASSWORD,
       database: process.env.DB_NAME,
       ssl: {
-        ca,
-        rejectUnauthorized: true,
+        ca: fs.readFileSync("/etc/ssl/cert.pem")
       },
       waitForConnections: true,
       connectionLimit: 5,

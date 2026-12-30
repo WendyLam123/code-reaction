@@ -39,10 +39,6 @@ function Home() {
               Start Game
             </Link>
 
-            <Link to="/UserProgress" className="gameButton">
-              Home
-            </Link>
-
             <Link to="/note" className="gameButton">
               Note
             </Link>
@@ -54,7 +50,7 @@ function Home() {
             </Link>
 
             <Link to="/Learn" className="gameButton">
-              Continue as a guest
+              Try Demo
             </Link>
             </>
           }

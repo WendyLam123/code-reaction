@@ -79,7 +79,7 @@ const codeBlocksFormatted = [
               name: "block",
               source: "userBlock",
             },
-            vel: { x: 3, y: -3 },
+            vel: { x: 3, y: -5 },
           },
         },
         {
@@ -177,6 +177,7 @@ const codeBlocksFormatted = [
 
   return (
     <DragDropProvider
+      //Fix drag-and-drop behavior: Blocks occasionally flicker or temporarily disappear while dragging, although they can still be successfully dropped into the Workspace.
       onDragOver={(event) => {
         setItems((items) => move(items, event));
       }}

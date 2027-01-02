@@ -1,3 +1,4 @@
+
 import IfStatement from "../../src/GameLogic/blocks/IfStatement.js";
 import { test, describe, expect, beforeEach } from "vitest";
 import CreateSprite from "../../src/GameLogic/blocks/CreateSprite.js";
@@ -11,22 +12,20 @@ const IF_BLOCK1 = {
   type: "if",
   order: 3,
   values: {
-    condition: [
-      {
-        id: 4,
-        type: "condition",
-        values: {
-          conditionType: "detectDistance",
-          target: {
-            name: "crate",
-            source: "gameBlock",
-          },
-          property: "x",
-          operator: ">",
-          value: 300,
+    condition: {
+      id: 4,
+      type: "condition",
+      values: {
+        conditionType: "detectDistance",
+        target: {
+          name: "crate",
+          source: "gameBlock",
         },
+        property: "x",
+        operator: ">",
+        value: 300,
       },
-    ],
+    },
     actions: [
       {
         id: 5,
@@ -65,23 +64,21 @@ const IF_BLOCK2 = {
   type: "if",
   order: 4,
   values: {
-    condition: [
-      {
-        id: 8,
-        type: "condition",
-        values: {
-          conditionType: "detectCollision",
-          from: {
-            name: "block",
-            source: "userBlock",
-          },
-          to: {
-            name: "crate",
-            source: "gameBlock",
-          },
+    condition: {
+      id: 8,
+      type: "condition",
+      values: {
+        conditionType: "detectCollision",
+        from: {
+          name: "block",
+          source: "userBlock",
+        },
+        to: {
+          name: "crate",
+          source: "gameBlock",
         },
       },
-    ],
+    },
     actions: [
       {
         id: 9,
@@ -155,8 +152,13 @@ const ACTION_SPRITE2 = {
   },
 };
 
-let program, ifBlock1, ifBlock2;
-let crate, block, alien;
+let program;
+let ifBlock1;
+let ifBlock2;
+
+let crate;
+let block;
+let alien;
 
 beforeEach(() => {
   program = new Program([], Matter.Engine.create());
@@ -196,11 +198,11 @@ describe("validation", () => {
     program.spriteRegistry.gameObjects.delete("crate");
 
     expect(ifBlock1.validate(program.validator)).toBe(false);
+
+    expect(program.validator.getErrors().has(IF_BLOCK1.id)).toBe(true);
   });
 
   test("no one action target", () => {
-    program.addContext("create_sprite", "block");
-
     const testBlock = {
       ...IF_BLOCK1,
       values: {
@@ -224,6 +226,7 @@ describe("validation", () => {
     const testIf = new IfStatement(testBlock);
 
     expect(testIf.validate(program.validator)).toBe(false);
+    expect(program.validator.getErrors().has(testBlock.id)).toBe(true);
   });
 
   test("no action target context", () => {
@@ -249,6 +252,7 @@ describe("validation", () => {
     const testIf = new IfStatement(testBlock);
 
     expect(testIf.validate(program.validator)).toBe(false);
+    expect(program.validator.getErrors().has(testBlock.id)).toBe(true);
   });
 
   test("unknown condition property", () => {
@@ -256,19 +260,18 @@ describe("validation", () => {
       ...IF_BLOCK1,
       values: {
         ...IF_BLOCK1.values,
-        condition: [
-          {
-            ...IF_BLOCK1.values.condition[0],
-            values: {
-              ...IF_BLOCK1.values.condition[0].values,
-              property: "unknown",
-            },
+        condition: {
+          ...IF_BLOCK1.values.condition,
+          values: {
+            ...IF_BLOCK1.values.condition.values,
+            property: "unknown",
           },
-        ],
+        },
       },
     };
 
     expect(new IfStatement(testBlock).validate(program.validator)).toBe(false);
+    expect(program.validator.getErrors().has(testBlock.id)).toBe(true);
   });
 
   test("unknown condition operator", () => {
@@ -276,23 +279,23 @@ describe("validation", () => {
       ...IF_BLOCK1,
       values: {
         ...IF_BLOCK1.values,
-        condition: [
-          {
-            ...IF_BLOCK1.values.condition[0],
-            values: {
-              ...IF_BLOCK1.values.condition[0].values,
-              operator: "!=",
-            },
+        condition: {
+          ...IF_BLOCK1.values.condition,
+          values: {
+            ...IF_BLOCK1.values.condition.values,
+            operator: "!=",
           },
-        ],
+        },
       },
     };
 
     const result = new IfStatement(testBlock).validate(program.validator);
 
     expect(result).toBe(false);
-    console.log(program.getErrors());
-    expect(program.getErrors().has(testBlock.id)).toBe(true);
+
+    // Error should belong to the IfStatement, not the Condition
+    expect(program.validator.getErrors().has(testBlock.id)).toBe(true);
+    expect(program.validator.getErrors().has(4)).toBe(false);
   });
 
   describe("distance condition value validation", () => {
@@ -305,15 +308,13 @@ describe("validation", () => {
         ...IF_BLOCK1,
         values: {
           ...IF_BLOCK1.values,
-          condition: [
-            {
-              ...IF_BLOCK1.values.condition[0],
-              values: {
-                ...IF_BLOCK1.values.condition[0].values,
-                value,
-              },
+          condition: {
+            ...IF_BLOCK1.values.condition,
+            values: {
+              ...IF_BLOCK1.values.condition.values,
+              value,
             },
-          ],
+          },
         },
       };
 
@@ -340,18 +341,30 @@ describe("validation", () => {
     const result = new IfStatement(testBlock).validate(program.validator);
 
     expect(result).toBe(false);
-    expect(program.getErrors().has(testBlock.id)).toBe(true);
+    expect(program.validator.getErrors().has(testBlock.id)).toBe(true);
+  });
+
+  test("resets insideIf context after validation", () => {
+    ifBlock1.validate(program.validator);
+
+    expect(program.validator.checkContext("if", "if")).toBe(false);
   });
 });
 
 describe("execution", () => {
   test("does not execute actions when condition is false", () => {
-    const isValid = ifBlock2.validate(program.validator);
+    expect(ifBlock2.validate(program.validator)).toBe(true);
 
-    console.log("Validation result:", isValid);
-    console.log("Errors:", program.validator.errors);
+    const result = ifBlock2.execute(program);
 
-    expect(isValid).toBe(true);
+    expect(result).toBe(true);
+
+    const blockSprite = program.getSprite("block", "userBlock");
+    const blockVelocity = Matter.Body.getVelocity(blockSprite);
+
+    // Block should keep its original velocity
+    expect(blockVelocity.x).toBe(0);
+    expect(blockVelocity.y).toBe(0);
   });
 
   test("executes actions when condition is true", () => {

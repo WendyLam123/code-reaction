@@ -1,4 +1,4 @@
-import DetectDistance from "./detectDistance";
+import DetectDistance from "./DetectDistance";
 import CollisionCondition from "./CollisionCondition";
 
 export default class ConditionCreator {

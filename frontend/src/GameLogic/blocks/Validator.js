@@ -18,6 +18,7 @@ export default class Validator {
     this.validationContext = {
       declaredVariables: new Set(),
       scheduledSprites: new Set(),
+      insideIf: false,
     };
   }
 
@@ -33,6 +34,11 @@ export default class Validator {
       declare_variable: this.validationContext.declaredVariables,
     };
 
+    if (type === "if") {
+      this.validationContext.insideIf = true;
+      return;
+    }
+
     const context = contexts[type];
 
     if (!context) throw new Error(`Unknown context type: ${type}`);
@@ -45,6 +51,8 @@ export default class Validator {
         return this.validationContext.scheduledSprites.has(contextKey);
       case "declare_variable":
         return this.validationContext.declaredVariables.has(contextKey);
+      case "if":
+        return this.validationContext.insideIf;
       default:
         throw new Error(`Unknown context type: ${contextType}`);
     }
@@ -67,7 +75,7 @@ export default class Validator {
     return undefined;
   }
 
-  compileBlocks(blocks) {
+  validate(blocks) {
     this.reset();
 
     for (const rawBlock of blocks) {

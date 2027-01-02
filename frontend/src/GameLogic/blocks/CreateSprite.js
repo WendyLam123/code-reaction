@@ -11,17 +11,17 @@ export default class CreateSprite extends Block {
     this.height = Number(this.values.height);
   }
 
-  validate(program) {
-    if (!program.checkContext("declare_variable", this.name)) {
-      program.addError(
+  validate(validator) {
+    if (!validator.checkContext("declare_variable", this.name)) {
+      validator.addError(
         this.id,
         `Variable "${this.name}" has not been declared.`,
       );
       return false;
     }
 
-    if (program.checkContext("create_sprite", this.name)) {
-      program.addError(
+    if (validator.checkContext("create_sprite", this.name)) {
+      validator.addError(
         this.id,
         "You’ve already created this sprite. Are you sure you want to overlap it?",
       );
@@ -30,7 +30,7 @@ export default class CreateSprite extends Block {
 
     //If any values are not number, return false and add error message
     if (![this.x, this.y, this.width, this.height].every(Number.isFinite)) {
-      program.addError(
+      validator.addError(
         this.id,
         "Sprite position and size must be valid numbers.",
       );
@@ -38,14 +38,14 @@ export default class CreateSprite extends Block {
     }
 
     if (this.width <= 0 || this.height <= 0) {
-      program.addError(
+      validator.addError(
         this.id,
         "Sprite width and height must be greater than zero.",
       );
       return false;
     }
 
-    program.addContext("create_sprite", this.name);
+    validator.addContext("create_sprite", this.name);
     return true;
   }
 

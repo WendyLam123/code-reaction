@@ -49,7 +49,7 @@ function Home() {
               Login
             </Link>
 
-            <Link to="/Learn" className="gameButton">
+            <Link to="/Learn/2/16" className="gameButton">
               Try Demo
             </Link>
             </>

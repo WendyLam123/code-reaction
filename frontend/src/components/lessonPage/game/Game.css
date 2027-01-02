@@ -117,12 +117,6 @@ ul{
     padding-bottom: 30vh;
     box-sizing: border-box;
 }
-
-.codingSection button{
-    background-color: white;
-    
-}
-
 /*
 .toolBox::-webkit-scrollbar{
     display: none;
@@ -161,17 +155,24 @@ ul{
     align-items: center;
     gap: 10px;
     width: 100%;
-    height: 100%;
     margin: 0;
 }
 
-.toolBoxContainer button{
+.toolBoxContainer div{
     width: 90%;
     border: 2px solid var(--secondary-color);
     background-color: var(--primary-color);
     overflow-wrap: break-word;
+    cursor: grab;
+    overflow-x: hidden;
+    justify-content: center;
+    align-items: center;
 }
 
+.codingSection div{
+    background-color: white;
+    cursor: grab;
+}
 
 .items:hover {
     background-color: var(--transparent-white);
@@ -286,11 +287,15 @@ ul{
 
 .item{
     width: 100%;
+    height: 100%;
     text-align: center;
     list-style-type: none;
     margin: 0;
     padding: 10px 5px;
     background-color: inherit;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
 }
 
 .collapsible{
@@ -320,4 +325,38 @@ ul{
     border-radius: var(--radius-lg);
     padding: 5px;
     margin-left: 10px;
+}
+
+.ifStatement {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  overflow-x: auto !important;
+}
+
+.dropSlot {
+  min-height: 45px;
+  min-width: 200px;
+  padding: 5px;
+  border: 1px dashed #a6a4a4;
+  border-radius: var(--radius-s);
+  color: #4a4949;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dropSlot.activeDrop {
+  border-color: #3b82f6;
+  background-color: #eaf2ff;
+}
+
+.actionBlock {
+  padding: 5px;
+  border: 1px solid #ddd;
+  border-radius: var(--radius-s);
+  background-color: white;
 }

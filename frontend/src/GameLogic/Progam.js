@@ -14,7 +14,7 @@ export default class Program {
     this.isRunning = false;
   }
 
-  //Allow validator to access gameObjects.
+  //Allow program to add game objects.
   registerGameObject(name, sprite) {
     this.spriteRegistry.addGameObjects(name, sprite);
   }
@@ -34,7 +34,7 @@ export default class Program {
 
   //Compile Blocks and validate dependencies
   compileBlocks() {
-    return this.validator.compileBlocks(this.blocks);
+    return this.validator.validate(this.blocks);
   }
 
   //Run setup code

@@ -100,6 +100,8 @@ export default function AlienRescue({ CODE_BLOCKS, setErrors, setWin, reset }) {
   const containerRef = useRef(null);
 
   useEffect(() => {
+    console.log("Submitted code: ", CODE_BLOCKS);
+
     let game = null;
     let cancelled = false;
 
@@ -220,6 +222,7 @@ export default function AlienRescue({ CODE_BLOCKS, setErrors, setWin, reset }) {
         } else {
           //Add error message to pass to frontend and display error messages
           setErrors?.(new Map(program.getErrors()));
+          console.log("Errors in program:", program.getErrors());
         }
       };
 

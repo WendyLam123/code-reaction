@@ -93,14 +93,14 @@ describe('check context', ()=>{
 })
 
 test('compiles a CreateSprite instance', () => {
-  validator.compileBlocks(CODE_BLOCKS);
+  validator.validate(CODE_BLOCKS);
 
   expect(validator.plan.setup).toHaveLength(1);
   expect(validator.plan.setup[0]).toBeInstanceOf(CreateSprite);
 })
 
 test('compiles declaration and sprite blocks', ()=>{
-    const success = validator.compileBlocks(CODE_BLOCKS);
+    const success = validator.validate(CODE_BLOCKS);
 
     expect(success).toBe(true);
     expect(validator.errors.size).toBe(0);

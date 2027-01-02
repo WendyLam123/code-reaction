@@ -25,7 +25,9 @@ export default function Game({ page, changePage, goToNextCourse }) {
         content: block
     }));
     */
-const codeBlocksFormatted = [
+
+  /*
+  const codeBlocksFormatted = [
   {
     id: 1,
     type: "declaration",
@@ -96,59 +98,318 @@ const codeBlocksFormatted = [
     },
   },
 ];
+*/
+  const codeBlocksFormatted = [
+    {
+      id: 1,
+      type: "declaration",
+      belong: "global",
+      code: "let block;",
+      values: {
+        name: "block",
+      },
+    },
+    {
+      id: 2,
+      type: "create_sprite",
+      belong: "setup",
+      code: "block = createSprite(100, 200, 100, 100);",
+      values: {
+        name: "block",
+        x: 100,
+        y: 200,
+        width: 50,
+        height: 160,
+      },
+    },
+    {
+      id: 3,
+      type: "if",
+      belong: "update",
+      code: "if statement",
+      values: {
+        condition: null,
+        actions: [],
+      },
+    },
+    {
+      id: 4,
+      type: "condition",
+      belong: "update",
+      code: "touching(block, crateCollider)",
+      values: {
+        conditionType: "detectCollision",
+        from: {
+          name: "block",
+          source: "userBlock",
+        },
+        to: {
+          name: "crateCollider",
+          source: "gameBlock",
+        },
+      },
+    },
+    {
+      id: 5,
+      type: "set_velocity",
+      belong: "update",
+      code: "setVelocity(block, 3, -5)",
+      values: {
+        target: {
+          name: "block",
+          source: "userBlock",
+        },
+        vel: {
+          x: 3,
+          y: -5,
+        },
+      },
+    },
+    {
+      id: 6,
+      type: "set_rotation",
+      belong: "update",
+      code: "setRotation(block, 0)",
+      values: {
+        target: {
+          name: "block",
+          source: "userBlock",
+        },
+        rotation: 0,
+      },
+    },
+  ];
 
   const [items, setItems] = useState({
     ToolBox: [...codeBlocksFormatted],
     WorkSpace: [],
   });
 
-  function updateBlockValues(blockId, placeToChange, value){
-    setItems((prev)=>{
-      return {
-        ...prev, 
-        WorkSpace: prev.WorkSpace.map((block)=>{
-          if (block.id !== blockId){
-            return block;
-          }
+  function handleSlotDrop(event) {
+    if (event.canceled) return;
 
-          const updatedBlock = {
-            ...block,
-            values: {...block.values, [placeToChange]: value}
-          }
-          return updatedBlock;
-        })
+    const { source, target } = event.operation;
+    if (!source || !target) return;
+
+    const targetId = String(target.id);
+
+    setItems((prev) => {
+      // Find the dragged block
+      const draggedBlock = [...prev.ToolBox, ...prev.WorkSpace].find(
+        (block) => String(block.id) === String(source.id),
+      );
+
+      if (!draggedBlock) return prev;
+
+      // =================================
+      // CASE 1: Drop If Statement into Toolbox
+      // =================================
+
+      if (targetId === "ToolBox" && draggedBlock.type === "if") {
+        const { condition, actions } = draggedBlock.values;
+
+        // Extract nested blocks
+        const restoredBlocks = [
+          ...(condition ? [condition] : []),
+          ...actions,
+        ].map((block) => ({
+          ...block,
+          belong: "update",
+        }));
+
+        // Remove If Statement from both columns
+        const newToolBox = prev.ToolBox.filter(
+          (block) => String(block.id) !== String(draggedBlock.id),
+        );
+
+        const newWorkSpace = prev.WorkSpace.filter(
+          (block) => String(block.id) !== String(draggedBlock.id),
+        );
+
+        return {
+          ToolBox: [...newToolBox, ...restoredBlocks],
+          WorkSpace: newWorkSpace,
+        };
       }
-    })
-  }
 
-  function updateIfVelocity(blockId, actionIndex, axis, value) {
-  setItems((prev) => ({
-    ...prev,
-    WorkSpace: prev.WorkSpace.map((block) => {
-      if (block.id !== blockId) return block;
+      // =================================
+      // CASE 2: Drop into nested slots
+      // =================================
 
-      const actions = block.values.actions.map((action, index) => {
-        if (index !== actionIndex || action.type !== "set_velocity") {
-          return action;
+      const match = targetId.match(/^(condition|actions)-(\d+)$/);
+
+      if (!match) return prev;
+
+      const [, slotType, ifBlockId] = match;
+
+      // Validate block type
+      if (slotType === "condition" && draggedBlock.type !== "condition") {
+        return prev;
+      }
+
+      const allowedActions = ["set_velocity", "set_rotation"];
+
+      if (
+        slotType === "actions" &&
+        !allowedActions.includes(draggedBlock.type)
+      ) {
+        return prev;
+      }
+
+      // Find target If Statement
+      const targetIf = prev.WorkSpace.find(
+        (block) => String(block.id) === ifBlockId && block.type === "if",
+      );
+
+      if (!targetIf) return prev;
+
+      // Only allow one condition
+      if (slotType === "condition" && targetIf.values.condition !== null) {
+        return prev;
+      }
+
+      // Remove dragged block from original location
+      const newToolBox = prev.ToolBox.filter(
+        (block) => String(block.id) !== String(draggedBlock.id),
+      );
+
+      const newWorkSpace = prev.WorkSpace.filter(
+        (block) => String(block.id) !== String(draggedBlock.id),
+      );
+
+      // Update target If Statement
+      const updatedWorkSpace = newWorkSpace.map((block) => {
+        if (String(block.id) !== ifBlockId) return block;
+
+        if (slotType === "condition") {
+          return {
+            ...block,
+            values: {
+              ...block.values,
+              condition: draggedBlock,
+            },
+          };
         }
 
         return {
-          ...action,
+          ...block,
           values: {
-            ...action.values,
-            vel: {
-              ...action.values.vel,
-              [axis]: value,
-            },
+            ...block.values,
+            actions: [...block.values.actions, draggedBlock],
           },
         };
       });
 
       return {
+        ToolBox: newToolBox,
+        WorkSpace: updatedWorkSpace,
+      };
+    });
+  }
+function updateBlockValues(blockId, placeToChange, value) {
+  setItems((prev) => ({
+    ...prev,
+    WorkSpace: prev.WorkSpace.map((block) => {
+      // Normal block
+      if (String(block.id) === String(blockId)) {
+        return {
+          ...block,
+          values: {
+            ...block.values,
+            [placeToChange]: value,
+          },
+        };
+      }
+
+      // If Statement
+      if (block.type === "if") {
+        const condition =
+          block.values.condition?.id === blockId
+            ? {
+                ...block.values.condition,
+                values: {
+                  ...block.values.condition.values,
+                  [placeToChange]: value,
+                },
+              }
+            : block.values.condition;
+
+        const actions = block.values.actions.map((action) => {
+          if (String(action.id) !== String(blockId)) {
+            return action;
+          }
+
+          return {
+            ...action,
+            values: {
+              ...action.values,
+              [placeToChange]: value,
+            },
+          };
+        });
+
+        return {
+          ...block,
+          values: {
+            ...block.values,
+            condition,
+            actions,
+          },
+        };
+      }
+
+      return block;
+    }),
+  }));
+}
+
+function updateIfVelocity(blockId, axis, value) {
+  setItems((prev) => ({
+    ...prev,
+    WorkSpace: prev.WorkSpace.map((block) => {
+      if (block.type !== "if") {
+        if (
+          String(block.id) === String(blockId) &&
+          block.type === "set_velocity"
+        ) {
+          return {
+            ...block,
+            values: {
+              ...block.values,
+              vel: {
+                ...block.values.vel,
+                [axis]: value,
+              },
+            },
+          };
+        }
+
+        return block;
+      }
+
+      return {
         ...block,
         values: {
           ...block.values,
-          actions,
+          actions: block.values.actions.map((action) => {
+            if (
+              String(action.id) !== String(blockId) ||
+              action.type !== "set_velocity"
+            ) {
+              return action;
+            }
+
+            return {
+              ...action,
+              values: {
+                ...action.values,
+                vel: {
+                  ...action.values.vel,
+                  [axis]: value,
+                },
+              },
+            };
+          }),
         },
       };
     }),
@@ -156,7 +417,7 @@ const codeBlocksFormatted = [
 }
 
   function submitCode() {
-    console.log(items["WorkSpace"])
+    //console.log(items["WorkSpace"]);
     setSubmittedCode(items["WorkSpace"]);
     setErrors(new Map());
     setWin(false);
@@ -179,8 +440,16 @@ const codeBlocksFormatted = [
     <DragDropProvider
       //Fix drag-and-drop behavior: Blocks occasionally flicker or temporarily disappear while dragging, although they can still be successfully dropped into the Workspace.
       onDragOver={(event) => {
+        const targetId = String(event.operation.target?.id ?? "");
+
+        // Don't use normal column movement for nested slots
+        if (/^(condition|actions)-\d+$/.test(targetId)) {
+          return;
+        }
+
         setItems((items) => move(items, event));
       }}
+      onDragEnd={handleSlotDrop}
     >
       <div className="mainContainer">
         <div className="leftPanel">
@@ -219,7 +488,7 @@ const codeBlocksFormatted = [
                   index={index}
                   column="ToolBox"
                   content={item.code}
-                  className="items"
+                  item={item}
                 />
               ))}
             </Column>
@@ -278,30 +547,42 @@ const codeBlocksFormatted = [
             </div>
 
             <Column id="WorkSpace" className="codingSection">
-              {items.WorkSpace.map((item, index) => {
-                const error = errors.get(item.id);
+              {items.WorkSpace.filter((item) => !item.parentId).map(
+                (item, index) => {
+                  const error = errors.get(item.id);
 
-                return (
-                  <div key={item.id} className="workSpaceRow">
-                    <div className="errorContainer">
-                      <div
-                        className={`errorDot ${error ? "hasError" : ""}`}
-                        title={error || ""}
-                      ></div>
-                      {error && <div className="errorMessage">{error}</div>}
+                  const conditionBlock =
+                    item.type === "if" ? item.values.condition : null;
+
+                  const actionBlocks =
+                    item.type === "if" ? item.values.actions : [];
+
+                  return (
+                    <div key={item.id} className="workSpaceRow">
+                      <div className="errorContainer">
+                        <div
+                          className={`errorDot ${error ? "hasError" : ""}`}
+                          title={error || ""}
+                        ></div>
+
+                        {error && <div className="errorMessage">{error}</div>}
+                      </div>
+
+                      <Item
+                        id={item.id}
+                        index={index}
+                        column="WorkSpace"
+                        content={item.code}
+                        item={item}
+                        conditionBlock={conditionBlock}
+                        actionBlocks={actionBlocks}
+                        updateBlockValues={updateBlockValues}
+                        updateIfVelocity={updateIfVelocity}
+                      />
                     </div>
-                    <Item
-                      id={item.id}
-                      index={index}
-                      column="WorkSpace"
-                      content={item.code}
-                      item={item}
-                      updateBlockValues={updateBlockValues}
-                      updateIfVelocity={updateIfVelocity}
-                    />
-                  </div>
-                );
-              })}
+                  );
+                },
+              )}
             </Column>
           </div>
         </div>

@@ -45,7 +45,7 @@ export default class Block{
       this.values = block.values;
     }
 
-    validate(program){
+    validate(validator){
         throw new Error(
             `${this.constructor.name} must implement execute()`
         )

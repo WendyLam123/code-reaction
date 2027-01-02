@@ -4,30 +4,29 @@ import Block from "./Block";
 export default class SetVelocity extends Block {
   constructor(block) {
     super(block);
-    this.name = this.values.name;
-    this.val_x = Number(this.values.val_x);
-    this.val_y = Number(this.values.val_y);
+
+    this.target = this.values.target;
+    this.vel = this.values.vel;
   }
 
-  validate(program) {
-    //Check inputed velocity values, need to be finite number
-    if (!Number.isFinite(this.val_x) || !Number.isFinite(this.val_y)) {
-      const invalidValue = !Number.isFinite(this.val_x)
-        ? "x velocity"
-        : "y velocity";
+  validate(validator) {
+    const { name, source } = this.target;
+    const { x, y } = this.vel;
 
-      program.addError(
+    // Check velocity values
+    if (!Number.isFinite(Number(x)) || !Number.isFinite(Number(y))) {
+      validator.addError(
         this.id,
-        `${invalidValue} is invalid! Input needs to be a finite number!`,
+        "Velocity values must be finite numbers."
       );
       return false;
     }
 
-    //Check if sprite existed in the context
-    if (!program.checkContext("create_sprite", this.name)) {
-      program.addError(
+    // Check if sprite exists
+    if (!validator.checkContext("create_sprite", name)) {
+      validator.addError(
         this.id,
-        `Sprite "${this.name}" has not been created.`,
+        `Sprite "${name}" has not been created.`
       );
       return false;
     }
@@ -35,15 +34,17 @@ export default class SetVelocity extends Block {
     return true;
   }
 
-  //Execute the program and update velocity
   execute(program) {
-    const body = program.getSprite(this.name, 'userBlock');
+    const { name, source } = this.target;
+    const { x, y } = this.vel;
+
+    const body = program.getSprite(name, source);
 
     if (!body) return;
 
     Matter.Body.setVelocity(body, {
-      x: this.val_x,
-      y: this.val_y,
+      x: Number(x),
+      y: Number(y),
     });
   }
 }

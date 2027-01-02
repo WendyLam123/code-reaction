@@ -9,8 +9,7 @@ export default class Condition {
   }
 
   addError(validator, message){
-    const errorId = this.ifStatementId ?? this.id;
-    validator.addError(errorId, message);
+    validator.addError(this.ifStatementId ?? this.id, message);
   }
 
   checkSpriteExistence(validator, sprite) {

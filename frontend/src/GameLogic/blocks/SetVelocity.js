@@ -2,8 +2,8 @@ import Matter from "matter-js";
 import Block from "./Block";
 
 export default class SetVelocity extends Block {
-  constructor(block) {
-    super(block);
+  constructor(block, parentIfId = null) {
+    super(block, parentIfId);
 
     this.target = this.values.target;
     this.vel = this.values.vel;
@@ -15,19 +15,13 @@ export default class SetVelocity extends Block {
 
     // Check velocity values
     if (!Number.isFinite(Number(x)) || !Number.isFinite(Number(y))) {
-      validator.addError(
-        this.id,
-        "Velocity values must be finite numbers."
-      );
+      this.addError(validator, "Velocity values must be finite numbers.");
       return false;
     }
 
     // Check if sprite exists
     if (!validator.checkContext("create_sprite", name)) {
-      validator.addError(
-        this.id,
-        `Sprite "${name}" has not been created.`
-      );
+      this.addError(validator, `Sprite "${name}" has not been created.`);
       return false;
     }
 

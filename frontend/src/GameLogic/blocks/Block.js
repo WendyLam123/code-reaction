@@ -1,5 +1,4 @@
 const CODE_BLOCKS = [
-
   {
     id: 1,
     belong: "global",
@@ -25,29 +24,31 @@ const CODE_BLOCKS = [
   },
   {
     id: 3,
-    belong: "setup", 
+    belong: "setup",
     type: "setVelocity",
     values: {
       name: "block",
       vx: 3,
       vy: 0,
     },
-  }
+  },
 ];
 
-export default class Block{
-  
-    constructor(block) {
-      this.id = block.id;
-      this.type = block.type;
-      this.belong = block.belong;
-      this.order = block.order;
-      this.values = block.values;
-    }
+export default class Block {
+  constructor(block, parentIdId = null) {
+    this.id = block.id;
+    this.type = block.type;
+    this.belong = block.belong;
+    this.order = block.order;
+    this.values = block.values;
+    this.errorId = parentIdId ?? block.id;
+  }
 
-    validate(validator){
-        throw new Error(
-            `${this.constructor.name} must implement execute()`
-        )
-    }
+  addError(validator, message) {
+    validator.addError(this.errorId, message);
+  }
+
+  validate(validator) {
+    throw new Error(`${this.constructor.name} must implement execute()`);
+  }
 }

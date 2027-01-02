@@ -1,7 +1,13 @@
+
 import BlockCreator from "./BlockCreator.js";
 import SpriteRegistry from "./SpriteRegistry.js";
 
-const createPlan = () => ({ global: [], setup: [], update: [], draw: [] });
+const createPlan = () => ({
+  global: [],
+  setup: [],
+  update: [],
+  draw: [],
+});
 
 export default class Validator {
   constructor(spriteRegistry = new SpriteRegistry()) {
@@ -35,24 +41,34 @@ export default class Validator {
     };
 
     if (type === "if") {
-      this.validationContext.insideIf = true;
+      this.setInsideIf(true);
       return;
     }
 
     const context = contexts[type];
 
-    if (!context) throw new Error(`Unknown context type: ${type}`);
+    if (!context) {
+      throw new Error(`Unknown context type: ${type}`);
+    }
+
     context.add(value);
+  }
+
+  setInsideIf(value) {
+    this.validationContext.insideIf = value;
   }
 
   checkContext(contextType, contextKey) {
     switch (contextType) {
       case "create_sprite":
         return this.validationContext.scheduledSprites.has(contextKey);
+
       case "declare_variable":
         return this.validationContext.declaredVariables.has(contextKey);
+
       case "if":
         return this.validationContext.insideIf;
+
       default:
         throw new Error(`Unknown context type: ${contextType}`);
     }
@@ -66,10 +82,9 @@ export default class Validator {
     return this.errors;
   }
 
-  //validate if: if target object exist, e.g. if gameObject colliding userBlock
   getSprite(name, source) {
-    if (source === "gameBlock"){
-      return this.spriteRegistry.getSprite(name, source)
+    if (source === "gameBlock") {
+      return this.spriteRegistry.getSprite(name, source);
     }
 
     return undefined;
@@ -90,13 +105,16 @@ export default class Validator {
       }
 
       const block = this.blockCreator.createBlock(rawBlock);
-      
+
       if (!block) {
         this.addError(rawBlock.id, `Unknown block type: ${rawBlock.type}`);
         continue;
       }
 
-      if (block.validate(this) === false) continue;
+      if (block.validate(this) === false) {
+        continue;
+      }
+
       this.plan[rawBlock.belong].push(block);
     }
 

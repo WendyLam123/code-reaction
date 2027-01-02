@@ -191,12 +191,13 @@ export default function Game({ page, changePage, goToNextCourse }) {
     const { source, target } = event.operation;
     if (!source || !target) return;
 
+    const sourceId = String(source.id);
     const targetId = String(target.id);
 
     setItems((prev) => {
       // Find the dragged block
       const draggedBlock = [...prev.ToolBox, ...prev.WorkSpace].find(
-        (block) => String(block.id) === String(source.id),
+        (block) => String(block.id) === sourceId,
       );
 
       if (!draggedBlock) return prev;
@@ -208,7 +209,7 @@ export default function Game({ page, changePage, goToNextCourse }) {
       if (targetId === "ToolBox" && draggedBlock.type === "if") {
         const { condition, actions } = draggedBlock.values;
 
-        // Extract nested blocks
+        // Restore nested blocks to Toolbox
         const restoredBlocks = [
           ...(condition ? [condition] : []),
           ...actions,
@@ -219,11 +220,11 @@ export default function Game({ page, changePage, goToNextCourse }) {
 
         // Remove If Statement from both columns
         const newToolBox = prev.ToolBox.filter(
-          (block) => String(block.id) !== String(draggedBlock.id),
+          (block) => String(block.id) !== sourceId,
         );
 
         const newWorkSpace = prev.WorkSpace.filter(
-          (block) => String(block.id) !== String(draggedBlock.id),
+          (block) => String(block.id) !== sourceId,
         );
 
         return {
@@ -242,20 +243,6 @@ export default function Game({ page, changePage, goToNextCourse }) {
 
       const [, slotType, ifBlockId] = match;
 
-      // Validate block type
-      if (slotType === "condition" && draggedBlock.type !== "condition") {
-        return prev;
-      }
-
-      const allowedActions = ["set_velocity", "set_rotation"];
-
-      if (
-        slotType === "actions" &&
-        !allowedActions.includes(draggedBlock.type)
-      ) {
-        return prev;
-      }
-
       // Find target If Statement
       const targetIf = prev.WorkSpace.find(
         (block) => String(block.id) === ifBlockId && block.type === "if",
@@ -263,21 +250,43 @@ export default function Game({ page, changePage, goToNextCourse }) {
 
       if (!targetIf) return prev;
 
-      // Only allow one condition
-      if (slotType === "condition" && targetIf.values.condition !== null) {
-        return prev;
+      // Prevent dropping an IfStatement into its own slot
+      if (draggedBlock.type === "if") return prev;
+
+      // Validate Condition
+      if (slotType === "condition") {
+        if (draggedBlock.type !== "condition") return prev;
+
+        // Only one condition is allowed
+        if (targetIf.values.condition !== null) return prev;
       }
 
-      // Remove dragged block from original location
+      // Validate Actions
+      if (slotType === "actions") {
+        const allowedActions = ["set_velocity", "set_rotation"];
+
+        if (!allowedActions.includes(draggedBlock.type)) {
+          return prev;
+        }
+      }
+
+      // =================================
+      // CASE 3: Remove dragged block from
+      // its original location
+      // =================================
+
       const newToolBox = prev.ToolBox.filter(
-        (block) => String(block.id) !== String(draggedBlock.id),
+        (block) => String(block.id) !== sourceId,
       );
 
       const newWorkSpace = prev.WorkSpace.filter(
-        (block) => String(block.id) !== String(draggedBlock.id),
+        (block) => String(block.id) !== sourceId,
       );
 
-      // Update target If Statement
+      // =================================
+      // CASE 4: Insert block into IfStatement
+      // =================================
+
       const updatedWorkSpace = newWorkSpace.map((block) => {
         if (String(block.id) !== ifBlockId) return block;
 
@@ -306,96 +315,37 @@ export default function Game({ page, changePage, goToNextCourse }) {
       };
     });
   }
-function updateBlockValues(blockId, placeToChange, value) {
-  setItems((prev) => ({
-    ...prev,
-    WorkSpace: prev.WorkSpace.map((block) => {
-      // Normal block
-      if (String(block.id) === String(blockId)) {
-        return {
-          ...block,
-          values: {
-            ...block.values,
-            [placeToChange]: value,
-          },
-        };
-      }
 
-      // If Statement
-      if (block.type === "if") {
-        const condition =
-          block.values.condition?.id === blockId
-            ? {
-                ...block.values.condition,
-                values: {
-                  ...block.values.condition.values,
-                  [placeToChange]: value,
-                },
-              }
-            : block.values.condition;
-
-        const actions = block.values.actions.map((action) => {
-          if (String(action.id) !== String(blockId)) {
-            return action;
-          }
-
-          return {
-            ...action,
-            values: {
-              ...action.values,
-              [placeToChange]: value,
-            },
-          };
-        });
-
-        return {
-          ...block,
-          values: {
-            ...block.values,
-            condition,
-            actions,
-          },
-        };
-      }
-
-      return block;
-    }),
-  }));
-}
-
-function updateIfVelocity(blockId, axis, value) {
-  setItems((prev) => ({
-    ...prev,
-    WorkSpace: prev.WorkSpace.map((block) => {
-      if (block.type !== "if") {
-        if (
-          String(block.id) === String(blockId) &&
-          block.type === "set_velocity"
-        ) {
+  function updateBlockValues(blockId, placeToChange, value) {
+    setItems((prev) => ({
+      ...prev,
+      WorkSpace: prev.WorkSpace.map((block) => {
+        // Normal block
+        if (String(block.id) === String(blockId)) {
           return {
             ...block,
             values: {
               ...block.values,
-              vel: {
-                ...block.values.vel,
-                [axis]: value,
-              },
+              [placeToChange]: value,
             },
           };
         }
 
-        return block;
-      }
+        // If Statement
+        if (block.type === "if") {
+          const condition =
+            block.values.condition?.id === blockId
+              ? {
+                  ...block.values.condition,
+                  values: {
+                    ...block.values.condition.values,
+                    [placeToChange]: value,
+                  },
+                }
+              : block.values.condition;
 
-      return {
-        ...block,
-        values: {
-          ...block.values,
-          actions: block.values.actions.map((action) => {
-            if (
-              String(action.id) !== String(blockId) ||
-              action.type !== "set_velocity"
-            ) {
+          const actions = block.values.actions.map((action) => {
+            if (String(action.id) !== String(blockId)) {
               return action;
             }
 
@@ -403,18 +353,78 @@ function updateIfVelocity(blockId, axis, value) {
               ...action,
               values: {
                 ...action.values,
+                [placeToChange]: value,
+              },
+            };
+          });
+
+          return {
+            ...block,
+            values: {
+              ...block.values,
+              condition,
+              actions,
+            },
+          };
+        }
+
+        return block;
+      }),
+    }));
+  }
+
+  function updateIfVelocity(blockId, axis, value) {
+    setItems((prev) => ({
+      ...prev,
+      WorkSpace: prev.WorkSpace.map((block) => {
+        if (block.type !== "if") {
+          if (
+            String(block.id) === String(blockId) &&
+            block.type === "set_velocity"
+          ) {
+            return {
+              ...block,
+              values: {
+                ...block.values,
                 vel: {
-                  ...action.values.vel,
+                  ...block.values.vel,
                   [axis]: value,
                 },
               },
             };
-          }),
-        },
-      };
-    }),
-  }));
-}
+          }
+
+          return block;
+        }
+
+        return {
+          ...block,
+          values: {
+            ...block.values,
+            actions: block.values.actions.map((action) => {
+              if (
+                String(action.id) !== String(blockId) ||
+                action.type !== "set_velocity"
+              ) {
+                return action;
+              }
+
+              return {
+                ...action,
+                values: {
+                  ...action.values,
+                  vel: {
+                    ...action.values.vel,
+                    [axis]: value,
+                  },
+                },
+              };
+            }),
+          },
+        };
+      }),
+    }));
+  }
 
   function submitCode() {
     //console.log(items["WorkSpace"]);

@@ -2,8 +2,8 @@ import Matter from "matter-js";
 import Block from "./Block.js";
 
 export default class SetRotation extends Block {
-  constructor(block) {
-    super(block);
+  constructor(block, parentIfId = null) {
+    super(block, parentIfId);
 
     this.target = this.values.target;
     this.rotation = this.values.rotation;
@@ -13,7 +13,7 @@ export default class SetRotation extends Block {
     const { name, source } = this.target ?? {};
 
     if (!name || !source) {
-      validator.addError(this.id, "Target sprite is required.");
+      this.addError(validator, "Target sprite is required.")
       return false;
     }
 
@@ -23,28 +23,22 @@ export default class SetRotation extends Block {
       this.rotation === undefined ||
       !Number.isFinite(Number(this.rotation))
     ) {
-      validator.addError(this.id, "Rotation must be a number.");
+      this.addError(validator, "Rotation must be a number.")
       return false;
     }
 
     if (source === "userBlock") {
       if (!validator.checkContext("create_sprite", name)) {
-        validator.addError(
-          this.id,
-          `Target sprite "${name}" does not exist.`
-        );
+        this.addError(validator, `Target sprite "${name}" does not exist.`)
         return false;
       }
     } else if (source === "gameBlock") {
       if (!validator.getSprite(name, source)) {
-        validator.addError(
-          this.id,
-          `Target sprite "${name}" does not exist.`
-        );
+        this.addError(validator, `Target sprite "${name}" does not exist.`)
         return false;
       }
     } else {
-      validator.addError(this.id, "Invalid target sprite source.");
+      this.addError(validator, "Invalid target sprite source.")
       return false;
     }
 

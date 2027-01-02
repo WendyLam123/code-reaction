@@ -5,7 +5,7 @@ import SetRotation from "./SetRotation";
 import IfStatement from "./IfStatement";
 
 export default class BlockCreator {
-  createBlock(rawBlock) {
+  createBlock(rawBlock, parentIfId = null) {
     switch (rawBlock.type) {
       case "declaration":
         return new DeclearVariable(rawBlock);
@@ -14,10 +14,10 @@ export default class BlockCreator {
         return new CreateSprite(rawBlock);
 
       case "set_velocity":
-        return new SetVelocity(rawBlock);
+        return new SetVelocity(rawBlock, parentIfId);
 
       case "set_rotation":
-        return new SetRotation(rawBlock);
+        return new SetRotation(rawBlock, parentIfId);
 
       case "if":
         return new IfStatement(rawBlock);
